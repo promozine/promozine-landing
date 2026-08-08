@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promozine — Des offres locales, en toute simplicité</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --primary: #00C853;
+    --primary-dark: #00A844;
+    --primary-light: #E9FBF0;
+    --primary-light-text: #00A844;
+    --secondary: #0A0A0A;
+    --yellow: #FFD600;
+    --bg: #FFFFFF;
+    --surface: #F4F4F4;
+    --text: #0A0A0A;
+    --text-secondary: #6B6B6B;
+    --border: #E5E5E5;
+    --error: #FF3B30;
+    --contrast-bg: #0A0A0A;
+    --contrast-border: transparent;
+  }
+  html[data-theme="dark"] {
+    --bg: #0A0A0A;
+    --surface: #1A1A1A;
+    --text: #F5F5F5;
+    --text-secondary: #9A9A9A;
+    --border: #2A2A2A;
+    --primary-light: rgba(0,200,83,0.14);
+    --primary-light-text: #33D673;
+    --contrast-bg: #171717;
+    --contrast-border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: 'Manrope', sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    overflow-x: hidden;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26px 0;
+    position: relative;
+    z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+  .logo span { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+  nav { display: flex; gap: 18px; align-items: center; }
+  nav a { color: var(--text); text-decoration: none; font-weight: 700; font-size: 14.5px; opacity: 0.75; transition: opacity 0.15s; }
+  nav a:hover { opacity: 1; }
+  nav .nav-cta {
+    background: var(--primary);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 999px;
+    opacity: 1;
+  }
+  .utility-btns { display: flex; align-items: center; gap: 8px; }
+  .util-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 12.5px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.15s;
+  }
+  .util-btn:hover { border-color: var(--primary); }
+  @media (max-width: 720px) { nav a:not(.nav-cta):not(.util-btn) { display: none; } }
+
+  /* ---------- Decorative blobs ---------- */
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); z-index: 0; opacity: 0.35; }
+  html[data-theme="dark"] .blob { opacity: 0.18; }
+  @keyframes drift { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(20px,-24px) scale(1.06); } }
+  @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-24px,18px) scale(1.05); } }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 56px 0 40px; position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: 24px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--primary-light); color: var(--primary-light-text);
+    font-weight: 800; font-size: 13px; padding: 8px 16px 8px 10px;
+    border-radius: 999px; margin-bottom: 22px;
+  }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.75); } }
+
+  .hero h1 { font-size: 58px; font-weight: 800; line-height: 1.02; letter-spacing: -2px; margin: 0 0 20px; }
+  .hero h1 .accent { color: var(--primary); position: relative; display: inline-block; }
+  .hero h1 .accent svg { position: absolute; left: 0; bottom: -10px; width: 100%; height: 14px; }
+  .hero p.sub { font-size: 18px; color: var(--text-secondary); max-width: 460px; line-height: 1.55; margin: 0 0 32px; }
+
+  .waitlist { display: flex; gap: 10px; max-width: 460px; flex-wrap: wrap; }
+  .waitlist input[type="email"] {
+    flex: 1; min-width: 200px; padding: 16px 18px; border-radius: 14px;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 15px; font-family: inherit; font-weight: 600;
+  }
+  .waitlist input[type="email"]::placeholder { color: var(--text-secondary); }
+  .waitlist input[type="email"]:focus { outline: none; border-color: var(--primary); }
+  .waitlist button {
+    background: var(--primary); color: white; border: none; padding: 16px 26px; border-radius: 14px;
+    font-weight: 800; font-size: 15px; font-family: inherit; cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 8px 20px rgba(0,200,83,0.28); white-space: nowrap;
+  }
+  .waitlist button:hover { box-shadow: 0 10px 26px rgba(0,200,83,0.38); }
+  .waitlist button:active { transform: scale(0.96); background: var(--primary-dark); }
+  .waitlist button:disabled { opacity: 0.7; cursor: default; }
+
+  .role-toggle { display: flex; gap: 8px; margin-top: 14px; }
+  .role-toggle button {
+    background: var(--bg); border: 1.5px solid var(--border); color: var(--text-secondary);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; font-family: inherit;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .role-toggle button.active { border-color: var(--primary); color: var(--primary-light-text); background: var(--primary-light); }
+  .form-msg { margin-top: 14px; font-size: 14px; font-weight: 700; min-height: 20px; }
+  .form-msg.success { color: var(--primary-light-text); }
+  .form-msg.error { color: var(--error); }
+
+  /* ---------- Phone mockup ---------- */
+  .phone-stage { position: relative; height: 560px; display: flex; align-items: center; justify-content: center; }
+  .phone {
+    width: 260px; height: 520px; background: #0A0A0A; border-radius: 40px; padding: 12px;
+    box-shadow: 0 40px 70px -20px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.05);
+    position: relative; z-index: 3; animation: floatPhone 5s ease-in-out infinite;
+  }
+  @keyframes floatPhone { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(1deg); } }
+  .phone-screen { background: white; border-radius: 30px; height: 100%; overflow: hidden; padding: 18px 14px; }
+  .ph-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .ph-avatar { width: 26px; height: 26px; border-radius: 50%; background: #F4F4F4; }
+  .ph-points { background: #E9FBF0; color: #00A844; font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px; }
+  .ph-card { background: #F4F4F4; border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+  .ph-photo { height: 70px; background: linear-gradient(135deg, #00C853, #00E676); position: relative; }
+  .ph-photo .rating { position: absolute; top: 8px; right: 8px; background: white; font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; display:flex; align-items:center; gap:3px; }
+  .ph-body { padding: 10px 12px; }
+  .ph-body .t1 { font-size: 12px; font-weight: 800; margin-bottom: 3px; color: #0A0A0A; }
+  .ph-body .t2 { font-size: 10.5px; color: #6B6B6B; font-weight: 600; }
+  .ph-card.small .ph-photo { height: 46px; }
+
+  .float-card {
+    position: absolute; background: var(--bg); border-radius: 16px;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.25); padding: 12px 14px; z-index: 4;
+    animation: floatSlow 4s ease-in-out infinite; border: 1px solid var(--contrast-border);
+  }
+  @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .float-card.barcode { top: 40px; left: -10px; animation-delay: 0.4s; }
+  .float-card.barcode .bars { display: flex; gap: 2px; align-items: flex-end; height: 30px; margin-bottom: 6px; }
+  .float-card.barcode .bars div { width: 3px; background: var(--text); }
+  .float-card.discount { bottom: 60px; right: -16px; background: #0A0A0A; color: white; animation-delay: 1s; }
+  .float-card.discount .pct { font-size: 22px; font-weight: 800; line-height: 1; }
+  .float-card.discount .lbl { font-size: 10px; color: rgba(255,255,255,0.6); font-weight: 700; margin-top: 2px; }
+
+  /* ---------- Tear divider ---------- */
+  .tear-divider { position: relative; height: 1px; margin: 12px 0 0; }
+  .tear-divider .line { position: absolute; left: 0; right: 0; top: 0; border-top: 2.5px dashed var(--border); }
+  .tear-divider .notch { position: absolute; top: 50%; width: 26px; height: 26px; background: var(--bg); border-radius: 50%; transform: translateY(-50%); box-shadow: inset 0 0 0 1.5px var(--border); }
+  .tear-divider .notch.left { left: -13px; }
+  .tear-divider .notch.right { right: -13px; }
+
+  /* ---------- How it works ---------- */
+  .section-label { text-align: center; font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--primary); margin-bottom: 10px; }
+  .section-title { text-align: center; font-size: 34px; font-weight: 800; letter-spacing: -1px; margin: 0 0 56px; }
+  .how { padding: 90px 0 70px; }
+  .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 28px; }
+  .step { text-align: center; padding: 0 12px; opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .step.visible { opacity: 1; transform: translateY(0); }
+  .step .num {
+    width: 52px; height: 52px; border-radius: 16px; background: #0A0A0A; color: white;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin: 0 auto 20px;
+  }
+  html[data-theme="dark"] .step .num { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .step:nth-child(2) .num { background: var(--primary); box-shadow: none; }
+  .step h4 { font-size: 18px; font-weight: 800; margin: 0 0 10px; }
+  .step p { font-size: 14.5px; color: var(--text-secondary); line-height: 1.55; margin: 0; }
+
+  /* ---------- Category strip ---------- */
+  .cat-strip { padding: 10px 0 80px; overflow: hidden; }
+  .cat-track { display: flex; gap: 12px; width: max-content; animation: scrollCats 22s linear infinite; }
+  .cat-track:hover { animation-play-state: paused; }
+  @keyframes scrollCats { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .cat-chip { background: var(--surface); border-radius: 999px; padding: 12px 22px; font-weight: 700; font-size: 14.5px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+
+  /* ---------- Two-sided ---------- */
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 0 90px; }
+  .side-card {
+    background: var(--surface); border-radius: 24px; padding: 40px 36px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    opacity: 0; transform: translateY(24px);
+  }
+  .side-card.visible { opacity: 1; transform: translateY(0); }
+  .side-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -16px rgba(0,0,0,0.12); }
+  .side-card .icon-badge {
+    width: 48px; height: 48px; border-radius: 14px; background: #0A0A0A;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 22px;
+  }
+  .side-card.merchant .icon-badge { background: var(--primary); }
+  .side-card .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; }
+  .side-card h3 { font-size: 25px; font-weight: 800; margin: 0 0 12px; letter-spacing: -0.5px; }
+  .side-card p.desc { color: var(--text-secondary); line-height: 1.6; font-size: 15px; margin: 0 0 22px; }
+  .side-card ul { list-style: none; padding: 0; margin: 0; }
+  .side-card li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; font-size: 14.5px; font-weight: 600; }
+  .side-card li::before { content: "✓"; color: var(--primary); font-weight: 800; flex-shrink: 0; }
+
+  /* ---------- Final CTA ---------- */
+  .final-cta {
+    background: var(--contrast-bg); border: 1px solid var(--contrast-border);
+    border-radius: 32px; padding: 64px 40px; text-align: center; margin: 0 0 80px; position: relative; overflow: hidden;
+  }
+  .final-cta h2 { color: white; font-size: 36px; font-weight: 800; letter-spacing: -1px; margin: 0 0 14px; }
+  .final-cta p { color: rgba(255,255,255,0.65); font-size: 16px; margin: 0 0 32px; }
+  .final-cta .waitlist { margin: 0 auto; justify-content: center; }
+  .final-cta .waitlist input { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: white; }
+  .final-cta .waitlist input::placeholder { color: rgba(255,255,255,0.4); }
+
+  /* ---------- Footer ---------- */
+  footer { border-top: 1px solid var(--border); padding: 32px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  footer .logo span { font-size: 15px; }
+  footer p { color: var(--text-secondary); font-size: 13px; margin: 0; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .phone-stage { height: 420px; order: -1; }
+    .hero h1 { font-size: 40px; }
+    .sides { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="blob" style="width:420px;height:420px;background:var(--primary);top:-120px;left:-140px;animation:drift 9s ease-in-out infinite;"></div>
+<div class="blob" style="width:340px;height:340px;background:var(--yellow);top:60px;right:-100px;animation:drift2 11s ease-in-out infinite;"></div>
+
+<div class="wrap">
+  <header>
+    <a href="#" class="logo">
+      <svg width="34" height="34" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#00C853"/><rect x="14" y="28" width="72" height="44" rx="6" fill="#fff"/><circle cx="14" cy="50" r="7" fill="#00C853"/><circle cx="86" cy="50" r="7" fill="#00C853"/><line x1="64" y1="30" x2="64" y2="70" stroke="#00C853" stroke-width="2" stroke-dasharray="4,4"/><rect x="24" y="34" width="9" height="32" rx="3" fill="#00C853"/><rect x="24" y="34" width="26" height="22" rx="11" fill="#00C853"/><circle cx="42" cy="45" r="6" fill="#fff"/></svg>
+      <span>Promozine</span>
+    </a>
+    <nav>
+      <a href="#how" data-i18n="nav_how">Comment ça marche</a>
+      <a href="#for" data-i18n="nav_for">Pour vous</a>
+      <div class="utility-btns">
+        <button class="util-btn" id="lang-toggle" type="button">🌐 EN</button>
+        <button class="util-btn" id="theme-toggle" type="button">🌙</button>
+      </div>
+      <a href="#join" class="nav-cta" data-i18n="nav_cta">Accès anticipé</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="badge"><span class="dot"></span> <span data-i18n="badge">Bientôt à Lomé, Togo</span></div>
+      <h1><span data-i18n="h1_main">De vraies offres,</span> <span class="accent"><span data-i18n="h1_accent">aucune impression</span><svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M2,10 Q50,2 100,8 T198,6" stroke="#00C853" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.4"/></svg></span> <span data-i18n="h1_tail">requise.</span></h1>
+      <p class="sub" data-i18n="sub">Restaurants, hôtels et commerces locaux partout au Togo — de vraies réductions, à un code-barres près. Abonnez-vous, scannez, économisez. C'est aussi simple que ça.</p>
+
+      <form class="waitlist" id="waitlist-form-1">
+        <input type="email" class="email-input" placeholder="vous@email.com" required>
+        <button type="submit" class="submit-btn" data-i18n="cta_btn">Accès anticipé →</button>
+      </form>
+      <div class="role-toggle" data-group="1">
+        <button type="button" class="role-btn active" data-role="client" data-i18n="role_client">🛍️ Je suis client</button>
+        <button type="button" class="role-btn" data-role="merchant" data-i18n="role_merchant">🏪 Je suis commerçant</button>
+      </div>
+      <div class="form-msg" id="form-msg-1"></div>
+    </div>
+
+    <div class="phone-stage">
+      <div class="float-card barcode">
+        <div class="bars">
+          <div style="height:100%;width:3px;"></div><div style="height:70%;width:3px;"></div><div style="height:100%;width:5px;"></div><div style="height:60%;width:3px;"></div><div style="height:90%;width:3px;"></div><div style="height:100%;width:4px;"></div><div style="height:50%;width:3px;"></div><div style="height:100%;width:3px;"></div>
+        </div>
+        <div style="font-size:9px;font-weight:800;color:var(--text-secondary);">PZ-8K2M91</div>
+      </div>
+      <div class="float-card discount">
+        <div class="pct">-30%</div>
+        <div class="lbl" data-i18n="today_only">AUJOURD'HUI</div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="ph-header">
+            <div class="ph-avatar"></div>
+            <div class="ph-points">⭐ 240 pts</div>
+          </div>
+          <div class="ph-card">
+            <div class="ph-photo"><div class="rating">💎 4.9</div></div>
+            <div class="ph-body">
+              <div class="t1">Le Bon Plat</div>
+              <div class="t2" data-i18n="ph_offer1">-20% · Restaurant</div>
+            </div>
+          </div>
+          <div class="ph-card small">
+            <div class="ph-photo" style="background:linear-gradient(135deg,#0A0A0A,#333);"><div class="rating">🥇 4.3</div></div>
+            <div class="ph-body">
+              <div class="t1">Hôtel Bel Air</div>
+              <div class="t2" data-i18n="ph_offer2">1 nuit offerte · Hôtel</div>
+            </div>
+          </div>
+          <div class="ph-card small">
+            <div class="ph-photo" style="background:linear-gradient(135deg,#FFD600,#FFA000);"></div>
+            <div class="ph-body">
+              <div class="t1">FitZone</div>
+              <div class="t2" data-i18n="ph_offer3">Cours d'essai gratuit</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tear-divider"><div class="line"></div><div class="notch left"></div><div class="notch right"></div></div>
+
+  <section class="how" id="how">
+    <div class="section-label" data-i18n="how_label">SIMPLE COMME BONJOUR</div>
+    <h2 class="section-title" data-i18n="how_title">Trois clics vers votre prochaine offre</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h4 data-i18n="step1_title">Abonnez-vous</h4><p data-i18n="step1_desc">Un abonnement simple débloque toutes les offres près de chez vous — ou gagnez des déblocages gratuits en participant.</p></div>
+      <div class="step"><div class="num">2</div><h4 data-i18n="step2_title">Choisissez une offre</h4><p data-i18n="step2_desc">Parcourez restaurants, hôtels et commerces locaux. Chaque offre a son propre code-barres à usage unique.</p></div>
+      <div class="step"><div class="num">3</div><h4 data-i18n="step3_title">Montrez & économisez</h4><p data-i18n="step3_desc">Présentez votre code-barres en caisse. Instantané, à vous, désactivé après usage — sans embrouille.</p></div>
+    </div>
+  </section>
+
+  <section class="cat-strip">
+    <div class="cat-track" id="cat-track">
+      <div class="cat-chip">🍽️ Restaurants</div>
+      <div class="cat-chip">🏨 Hôtels</div>
+      <div class="cat-chip">💆 Beauté &amp; Spa</div>
+      <div class="cat-chip">🏋️ Fitness</div>
+      <div class="cat-chip">☕ Cafés</div>
+      <div class="cat-chip">🚗 Services</div>
+      <div class="cat-chip">🎉 Événements</div>
+      <div class="cat-chip">🍽️ Restaurants</div>
+      <div class="cat-chip">🏨 Hôtels</div>
+      <div class="cat-chip">💆 Beauté &amp; Spa</div>
+      <div class="cat-chip">🏋️ Fitness</div>
+      <div class="cat-chip">☕ Cafés</div>
+      <div class="cat-chip">🚗 Services</div>
+      <div class="cat-chip">🎉 Événements</div>
+    </div>
+  </section>
+
+  <section class="sides" id="for">
+    <div class="side-card client">
+      <div class="icon-badge">🛍️</div>
+      <div class="eyebrow" data-i18n="side1_eyebrow">POUR LES CLIENTS</div>
+      <h3 data-i18n="side1_title">Des offres qui valent le détour</h3>
+      <p class="desc" data-i18n="side1_desc">Abonnez-vous une fois, profitez de vraies réductions tout le mois chez les restaurants, hôtels et commerces près de chez vous.</p>
+      <ul>
+        <li data-i18n="side1_li1">Un code-barres unique par offre, à utiliser sur place</li>
+        <li data-i18n="side1_li2">De nouvelles offres chaque mois</li>
+        <li data-i18n="side1_li3">Notez et commentez après chaque utilisation</li>
+        <li data-i18n="side1_li4">Formule gratuite — débloquez plus d'offres en participant</li>
+      </ul>
+    </div>
+    <div class="side-card merchant">
+      <div class="icon-badge">🏪</div>
+      <div class="eyebrow" data-i18n="side2_eyebrow">POUR LES COMMERÇANTS</div>
+      <h3 data-i18n="side2_title">Attirez des clients, gardez votre marge</h3>
+      <p class="desc" data-i18n="side2_desc">Publiez vos propres offres, gérez tout vous-même, aucune commission sur vos ventes.</p>
+      <ul>
+        <li data-i18n="side2_li1">Abonnement mensuel fixe et abordable — aucun pourcentage prélevé</li>
+        <li data-i18n="side2_li2">Vous gérez vos offres et photos, sans délai d'approbation</li>
+        <li data-i18n="side2_li3">Scanner intégré simple pour valider les codes</li>
+        <li data-i18n="side2_li4">Mise en avant optionnelle pour plus de visibilité</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="final-cta" id="join">
+    <h2 data-i18n="final_title">Soyez parmi les premiers.</h2>
+    <p data-i18n="final_sub">Inscrivez-vous et soyez averti dès le lancement de Promozine à Lomé.</p>
+    <form class="waitlist" id="waitlist-form-2">
+      <input type="email" class="email-input" placeholder="vous@email.com" required>
+      <button type="submit" class="submit-btn" data-i18n="cta_btn">Accès anticipé →</button>
+    </form>
+    <div class="form-msg" id="form-msg-2" style="color:white;"></div>
+  </div>
+
+  <footer>
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#00C853"/><rect x="14" y="28" width="72" height="44" rx="6" fill="#fff"/><circle cx="14" cy="50" r="7" fill="#00C853"/><circle cx="86" cy="50" r="7" fill="#00C853"/><line x1="64" y1="30" x2="64" y2="70" stroke="#00C853" stroke-width="2" stroke-dasharray="4,4"/><rect x="24" y="34" width="9" height="32" rx="3" fill="#00C853"/><rect x="24" y="34" width="26" height="22" rx="11" fill="#00C853"/><circle cx="42" cy="45" r="6" fill="#fff"/></svg>
+      <span>Promozine</span>
+    </div>
+    <p>&copy; 2026 Promozine — Lomé, Togo</p>
+  </footer>
+</div>
+
+<script>
+  // TODO: replace with your real Supabase project URL + anon key before deploying
+  const SUPABASE_URL = "YOUR_SUPABASE_URL";
+  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+  // Lazy + defensive: the Supabase client is only created when someone
+  // actually submits the waitlist form, and any failure to load the CDN
+  // script is caught here rather than crashing the whole page's JS —
+  // language/theme toggles must keep working even if this fails.
+  let supabaseClient = null;
+  function getSupabase() {
+    if (supabaseClient) return supabaseClient;
+    try {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return supabaseClient;
+    } catch (e) {
+      console.error("Supabase failed to initialize:", e);
+      return null;
+    }
+  }
+
+  // ---------- i18n ----------
+  // French is the markup default (source of truth). This dictionary provides
+  // the English swap. No localStorage is used — language/theme choices live
+  // in memory only for this session (see note below if you want persistence
+  // added once this is deployed outside of this environment).
+  const EN = {
+    nav_how: "How it works", nav_for: "For you", nav_cta: "Get early access",
+    badge: "Launching soon in Lomé, Togo",
+    h1_main: "Real deals,", h1_accent: "no printing", h1_tail: "required.",
+    sub: "Restaurants, hotels, and local spots across Togo — real discounts, one barcode away. Subscribe, scan, save. That's it.",
+    cta_btn: "Get early access →",
+    role_client: "🛍️ I'm a shopper", role_merchant: "🏪 I run a business",
+    today_only: "TODAY ONLY",
+    ph_offer1: "20% off · Restaurant", ph_offer2: "1 free night · Hotel", ph_offer3: "Free trial class",
+    how_label: "DEAD SIMPLE", how_title: "Three taps to your next deal",
+    step1_title: "Subscribe", step1_desc: "One simple monthly plan unlocks every deal near you — or earn free unlocks by engaging.",
+    step2_title: "Pick a deal", step2_desc: "Browse restaurants, hotels, and local spots. Every offer gets its own one-time barcode.",
+    step3_title: "Show & save", step3_desc: "Flash your barcode at the counter. It's yours, it's instant, it's burned after use — no funny business.",
+    side1_eyebrow: "FOR SHOPPERS", side1_title: "Deals worth leaving the house for",
+    side1_desc: "Subscribe once, get real discounts all month at restaurants, hotels, and local services near you.",
+    side1_li1: "Unique barcode per deal, redeemed in person", side1_li2: "Fresh offers every single month",
+    side1_li3: "Rate and review after every redemption", side1_li4: "Free tier — earn extra unlocks by engaging",
+    side2_eyebrow: "FOR BUSINESSES", side2_title: "Bring in customers, keep your margin",
+    side2_desc: "Publish your own offers, manage everything yourself, no commission on what you sell.",
+    side2_li1: "Flat, low monthly subscription — no revenue share", side2_li2: "You control your offers and photos, no delays",
+    side2_li3: "Simple in-app scanner to redeem", side2_li4: "Optional featured placement for extra reach",
+    final_title: "Be first through the door.", final_sub: "Join the waitlist and get notified the moment Promozine launches in Lomé.",
+    form_joining: "Joining...", form_success: "You're in! We'll email you at launch. 🎉",
+    form_already: "You're already on the list!", form_error: "Something went wrong — try again.",
+    email_placeholder: "you@email.com"
+  };
+  const FR = {}; // captured from the DOM's original French markup on load
+  document.querySelectorAll("[data-i18n]").forEach(el => { FR[el.dataset.i18n] = el.textContent; });
+  FR.form_joining = "Inscription..."; FR.form_success = "C'est fait ! On vous écrit au lancement. 🎉";
+  FR.form_already = "Vous êtes déjà inscrit !"; FR.form_error = "Une erreur est survenue — réessayez.";
+  FR.email_placeholder = "vous@email.com";
+
+  let currentLang = "fr";
+  function applyLang(lang) {
+    const dict = lang === "en" ? EN : FR;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n];
+    });
+    document.querySelectorAll(".email-input").forEach(el => { el.placeholder = dict.email_placeholder; });
+    document.getElementById("lang-toggle").textContent = lang === "en" ? "🌐 FR" : "🌐 EN";
+    document.documentElement.lang = lang;
+    currentLang = lang;
+  }
+  document.getElementById("lang-toggle").addEventListener("click", () => {
+    applyLang(currentLang === "fr" ? "en" : "fr");
+  });
+
+  // ---------- Theme ----------
+  let currentTheme = "light";
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("theme-toggle").textContent = theme === "dark" ? "☀️" : "🌙";
+    currentTheme = theme;
+  }
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    applyTheme(currentTheme === "light" ? "dark" : "light");
+  });
+
+  // ---------- Waitlist form ----------
+  let selectedRole = "client";
+  document.querySelectorAll('[data-group="1"] .role-btn').forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll('[data-group="1"] .role-btn').forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedRole = btn.dataset.role;
+    });
+  });
+
+  async function handleSubmit(form, msgEl, roleOverride) {
+    const email = form.querySelector(".email-input").value.trim();
+    if (!email) return;
+    const btn = form.querySelector(".submit-btn");
+    const dict = currentLang === "en" ? EN : FR;
+    btn.disabled = true;
+    btn.textContent = dict.form_joining;
+    msgEl.textContent = "";
+    msgEl.className = "form-msg";
+
+    const sb = getSupabase();
+    if (!sb) {
+      btn.disabled = false;
+      btn.textContent = dict.cta_btn;
+      msgEl.textContent = dict.form_error;
+      msgEl.className = "form-msg error";
+      return;
+    }
+
+    const { error } = await sb.from("waitlist_signups").insert({
+      email, role: roleOverride || selectedRole, country_code: "TG"
+    });
+
+    btn.disabled = false;
+    btn.textContent = dict.cta_btn;
+
+    if (error) {
+      msgEl.textContent = error.code === "23505" ? dict.form_already : dict.form_error;
+      msgEl.className = "form-msg error";
+    } else {
+      msgEl.textContent = dict.form_success;
+      msgEl.className = "form-msg success";
+      form.reset();
+    }
+  }
+
+  document.getElementById("waitlist-form-1").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleSubmit(e.target, document.getElementById("form-msg-1"));
+  });
+  document.getElementById("waitlist-form-2").addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleSubmit(e.target, document.getElementById("form-msg-2"));
+  });
+
+  // ---------- Scroll-reveal ----------
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add("visible"); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".step, .side-card").forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
